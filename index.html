@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#1f6f5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Treino">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Treino</title>
+<style>
+  :root { --verde:#1f6f5c; --verde2:#e6f2ee; --tinta:#1b1f1e; --cinza:#5d6664; --linha:#d9dedc; --fundo:#f6f7f6; --alerta:#9a3412; --alertaF:#fff4ec; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin:0; font: 19px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--tinta); background:var(--fundo); padding-bottom: env(safe-area-inset-bottom); }
+  header { background:var(--verde); color:#fff; padding: calc(14px + env(safe-area-inset-top)) 16px 14px; position:sticky; top:0; z-index:5; }
+  header h1 { margin:0; font-size:22px; }
+  header .sub { font-size:16px; opacity:.9; }
+  main { padding: 12px; max-width: 720px; margin: 0 auto; }
+  .card { background:#fff; border:1px solid var(--linha); border-radius:14px; padding:14px; margin: 0 0 12px; }
+  h2 { font-size:21px; margin: 18px 4px 8px; }
+  h3 { font-size:19px; margin:0 0 4px; }
+  .muted { color:var(--cinza); font-size:16px; }
+  button, .btn { font: inherit; font-weight:600; border-radius:12px; border:0; padding: 14px 18px; min-height:52px; cursor:pointer; }
+  .prim { background:var(--verde); color:#fff; width:100%; font-size:21px; }
+  .sec { background:var(--verde2); color:var(--verde); }
+  .perigo { background:#fde8e8; color:#9b1c1c; }
+  .linha { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .bloco { display:inline-block; font-size:13px; font-weight:700; letter-spacing:.04em; padding:3px 8px; border-radius:6px; background:var(--verde2); color:var(--verde); margin-bottom:6px; }
+  .bloco.so { background:#eef0fb; color:#3b4a9c; }
+  .bloco.fim { background:#fdf1dc; color:#8a5a00; }
+  .ex.feito { opacity:.72; border-color: var(--verde); }
+  .ex.feito h3::before { content:"✅ "; }
+  .meta { font-size:18px; margin: 4px 0; }
+  .meta b { font-size:20px; }
+  .campos { display:grid; grid-template-columns: 1fr 1fr; gap:10px; margin:10px 0; }
+  .campos label { font-size:15px; color:var(--cinza); display:block; }
+  .campos input { width:100%; font: 600 24px system-ui, sans-serif; padding:10px; border:2px solid var(--linha); border-radius:10px; background:#fff; }
+  .campos input:focus { outline:none; border-color: var(--verde); }
+  .salvo { font-size:13px; color:var(--verde); min-height:18px; }
+  .fotos { position:relative; width:100%; aspect-ratio: 3/2; background:#eee; border-radius:10px; overflow:hidden; margin: 8px 0; }
+  .fotos img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .fotos img.b { animation: pisca 3s infinite; }
+  @keyframes pisca { 0%,45% {opacity:0} 50%,95% {opacity:1} 100% {opacity:0} }
+  details { margin-top:8px; }
+  summary { font-weight:600; color:var(--verde); padding:8px 0; cursor:pointer; font-size:18px; }
+  .nota { border-left:4px solid var(--verde2); padding: 4px 10px; margin: 6px 0; }
+  .nota time { display:block; font-size:13px; color:var(--cinza); }
+  textarea { width:100%; font: inherit; padding:10px; border:2px solid var(--linha); border-radius:10px; min-height:70px; }
+  .aviso { background:var(--alertaF); border-color:#f5c9a8; }
+  .aviso li { margin: 4px 0; }
+  .hist td, .hist th { padding: 6px 4px; border-bottom: 1px solid var(--linha); text-align:left; font-size:16px; }
+  .hist { width:100%; border-collapse: collapse; }
+  .tag { font-weight:700; color:var(--verde); }
+  .leve { background:#fff8db; border-color:#f0dc8c; }
+  a { color: var(--verde); }
+</style>
+</head>
+<body>
+<header><h1 id="titulo">Treino</h1><div class="sub" id="subtitulo"></div></header>
+<main id="app"></main>
+<script src="programas.js"></script>
+<script>
+"use strict";
+const LETRAS = ["A", "B", "C"];
+const $app = document.getElementById("app");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const agora = () => new Date().toISOString();
+const fmt = iso => iso ? new Date(iso).toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
+const fmtCurto = iso => iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
+
+// ---------- perfil ----------
+const params = new URLSearchParams(location.search);
+if (params.get("p") && PROGRAMAS[params.get("p")]) localStorage.setItem("treino.perfil", params.get("p"));
+const perfil = localStorage.getItem("treino.perfil");
+
+// ---------- armazenamento ----------
+const CHAVE = () => "treino.v1." + perfil;
+function vazio() { return { maquinas: {}, cargas: {}, notas: {}, sessoes: [] }; }
+function carregar() {
+  try { return Object.assign(vazio(), JSON.parse(localStorage.getItem(CHAVE()) || "{}")); }
+  catch { return vazio(); }
+}
+let db;
+function salvar() { localStorage.setItem(CHAVE(), JSON.stringify(db)); }
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+const aberta = () => db.sessoes.find(s => !s.fechado);
+function proximaLetra() {
+  const ult = [...db.sessoes].reverse().find(s => s.fechado);
+  return ult ? LETRAS[(LETRAS.indexOf(ult.letra) + 1) % 3] : "A";
+}
+function semanaDoBloco() {
+  if (!db.sessoes.length) return 1;
+  const dias = Math.floor((Date.now() - new Date(db.sessoes[0].aberto)) / 864e5);
+  return Math.floor(dias / 7) % 4 + 1;
+}
+
+// ---------- telas ----------
+function telaPerfil() {
+  document.getElementById("titulo").textContent = "Treino";
+  $app.innerHTML = `<div class="card"><h3>Quem vai treinar neste celular?</h3>
+    <p class="muted">Escolha uma vez; o celular lembra.</p>
+    <div class="linha">${Object.entries(PROGRAMAS).map(([k, p]) =>
+      `<button class="prim" data-perfil="${k}">${esc(p.nome)}</button>`).join("")}</div></div>`;
+  $app.querySelectorAll("[data-perfil]").forEach(b => b.onclick = () => {
+    localStorage.setItem("treino.perfil", b.dataset.perfil); location.replace(location.pathname);
+  });
+}
+
+function render() {
+  const P = PROGRAMAS[perfil];
+  document.getElementById("titulo").textContent = "Treino — " + P.nome;
+  const s = aberta();
+  if (s) return telaTreino(P, s);
+  telaInicio(P);
+}
+
+function telaInicio(P) {
+  const letra = proximaLetra();
+  const T = P.treinos[letra];
+  const sem = semanaDoBloco();
+  document.getElementById("subtitulo").textContent = `Próximo: Treino ${letra}`;
+  const hist = [...db.sessoes].reverse().slice(0, 15);
+  $app.innerHTML = `
+    <div class="card">
+      <div class="muted">Próximo treino</div>
+      <h2 style="margin:4px 0 2px;font-size:30px">Treino ${letra}</h2>
+      <div style="margin-bottom:12px">${esc(T.titulo)}</div>
+      ${sem === 4 ? `<div class="card leve"><b>Semana leve</b> (semana 4 do bloco): mesmos pesos, <b>2 séries</b> em vez de 3.</div>` : `<div class="muted" style="margin-bottom:10px">Semana ${sem} de 4 do bloco</div>`}
+      <button class="prim" id="abrir">▶ Começar Treino ${letra}</button>
+    </div>
+    ${db.sessoes.length ? `<div class="card"><button class="sec" id="compartilhar" style="width:100%;font-size:20px">📤 Enviar meus dados pelo WhatsApp</button>
+      <p class="muted" id="msgEnviar" style="margin:8px 0 0">Manda os pesos, aparelhos, treinos e notas como mensagem.</p></div>` : ""}
+    ${hist.length ? `<h2>Últimos treinos</h2><div class="card"><table class="hist">
+      <tr><th>Treino</th><th>Início</th><th>Fim</th></tr>
+      ${hist.map(h => `<tr><td class="tag">${h.letra}</td><td>${fmtCurto(h.aberto)}</td><td>${fmtCurto(h.fechado)}</td></tr>`).join("")}
+    </table></div>` : ""}
+    ${blocoInfo(P)}
+    ${blocoBackup()}`;
+  document.getElementById("abrir").onclick = () => {
+    db.sessoes.push({ id: Date.now().toString(36), letra, aberto: agora(), fechado: null, feitos: {} });
+    salvar(); scrollTo(0, 0); render();
+  };
+  ligarBackup();
+}
+
+function blocoInfo(P) {
+  return `<details class="card aviso"><summary>⚠️ Regras de segurança</summary><ul>${P.aviso.map(a => `<li>${esc(a)}</li>`).join("")}</ul></details>
+    <details class="card"><summary>📈 Como subir o peso</summary><p>${esc(P.esforco)}</p><ul>${P.progressao.map(a => `<li>${esc(a)}</li>`).join("")}</ul></details>`;
+}
+
+function telaTreino(P, s) {
+  const T = P.treinos[s.letra];
+  document.getElementById("subtitulo").textContent = `Treino ${s.letra} · começou ${fmtCurto(s.aberto)}`;
+  const grupos = [
+    ["JUNTO (em dupla)", "", T.lista.filter(e => !e.so && !e.fim)],
+    ["SÓ VOCÊ", "so", T.lista.filter(e => e.so)],
+    ["FINAL", "fim", T.lista.filter(e => e.fim)],
+  ];
+  const feitos = Object.keys(s.feitos).length;
+  $app.innerHTML = `
+    <div class="card"><h3>Treino ${s.letra} — ${esc(T.titulo)}</h3>
+      <div class="muted">Começou: ${fmt(s.aberto)} · ${feitos}/${T.lista.length} feitos</div></div>
+    <div class="card"><span class="bloco">AQUECIMENTO · JUNTO</span><div>${esc(AQUECIMENTO)}</div></div>
+    ${grupos.map(([nome, cls, lista]) => lista.length ? `<h2><span class="bloco ${cls}" style="font-size:15px">${esc(nome)}</span></h2>${lista.map(e => cartao(e, s, cls)).join("")}` : "").join("")}
+    <div class="card">
+      <button class="prim" id="fechar">🏁 Finalizar treino</button>
+      <p class="muted" style="text-align:center">Grava a hora de término. Depois abre o próximo treino.</p>
+    </div>
+    ${blocoInfo(P)}
+    <div class="card"><button class="perigo" id="cancelar" style="width:100%">Cancelar este treino (abri por engano)</button></div>`;
+  ligarTreino(s);
+}
+
+function cartao(e, s, cls) {
+  const maq = db.maquinas[e.maq]?.num ?? "";
+  const kg = db.cargas[e.id]?.kg ?? "";
+  const notas = db.notas[e.maq] || [];
+  const feito = !!s.feitos[e.id];
+  const yt = "https://www.youtube.com/results?search_query=" + encodeURIComponent("como fazer " + e.nome.replace(/[🏆:].*$/u, "").split("(")[0] + " academia");
+  return `<div class="card ex ${feito ? "feito" : ""}" data-ex="${e.id}">
+    <h3>${esc(e.nome)}</h3>
+    <div class="meta"><b>${esc(e.series)}</b> · descanso ${esc(e.desc)}</div>
+    ${e.nota ? `<div class="muted">${esc(e.nota)}</div>` : ""}
+    ${(e.semAparelho && e.semPeso) ? "" : `<div class="campos">
+      ${e.semAparelho ? "<div></div>" : `<div><label>Aparelho nº</label><input inputmode="numeric" data-maq="${e.maq}" value="${esc(maq)}" placeholder="—"></div>`}
+      ${e.semPeso ? "<div></div>" : `<div><label>Peso (kg)</label><input inputmode="decimal" data-kg="${e.id}" value="${esc(kg)}" placeholder="—"></div>`}
+    </div><div class="salvo" data-salvo="${e.id}">${db.cargas[e.id] ? "peso anotado em " + fmtCurto(db.cargas[e.id].ts) : ""}</div>`}
+    ${e.img ? `<details><summary>🖼️ Ver como faz</summary>
+      <div class="fotos"><img loading="lazy" src="img/${e.img}_0.jpg" alt="início"><img class="b" loading="lazy" src="img/${e.img}_1.jpg" alt="fim"></div>
+      ${e.dica ? `<p>${esc(e.dica)}</p>` : ""}
+      <a href="${yt}" target="_blank" rel="noopener">▶ Ver vídeos no YouTube</a>
+    </details>` : `<details><summary>🖼️ Como faz</summary>${e.dica ? `<p>${esc(e.dica)}</p>` : ""}<a href="${yt}" target="_blank" rel="noopener">▶ Ver vídeos no YouTube</a></details>`}
+    <div class="muted" style="margin-top:6px">Se não tiver o aparelho: ${esc(e.sub)}</div>
+    <details><summary>📝 Notas (${notas.length})</summary>
+      ${notas.slice().reverse().map(n => `<div class="nota"><time>${fmt(n.ts)}</time>${esc(n.txt)}</div>`).join("")}
+      <textarea data-novanota="${e.maq}" placeholder="Escreva uma nota (ex.: banco na posição 4)"></textarea>
+      <button class="sec" data-addnota="${e.maq}">Adicionar nota</button>
+    </details>
+    <div style="margin-top:10px"><button class="${feito ? "sec" : "prim"}" data-feito="${e.id}" style="font-size:19px">${feito ? "↩ Desmarcar" : "✔ Feito"}</button></div>
+  </div>`;
+}
+
+function ligarTreino(s) {
+  const aviso = (id, txt) => { const el = $app.querySelector(`[data-salvo="${id}"]`); if (el) el.textContent = txt; };
+  $app.querySelectorAll("[data-maq]").forEach(inp => inp.oninput = () => {
+    const v = inp.value.trim();
+    if (v) db.maquinas[inp.dataset.maq] = { num: v, ts: agora() }; else delete db.maquinas[inp.dataset.maq];
+    salvar();
+    // mesmo aparelho em outro cartão desta tela
+    $app.querySelectorAll(`[data-maq="${inp.dataset.maq}"]`).forEach(o => { if (o !== inp) o.value = v; });
+    aviso(inp.closest("[data-ex]").dataset.ex, "salvo ✓");
+  });
+  $app.querySelectorAll("[data-kg]").forEach(inp => inp.oninput = () => {
+    const v = inp.value.trim().replace(",", ".");
+    const id = inp.dataset.kg;
+    if (v) db.cargas[id] = { kg: v, ts: agora() }; else delete db.cargas[id];
+    if (s.feitos[id]) s.feitos[id].kg = v;
+    salvar(); aviso(id, "salvo ✓");
+  });
+  $app.querySelectorAll("[data-addnota]").forEach(b => b.onclick = () => {
+    const k = b.dataset.addnota;
+    const ta = $app.querySelector(`[data-novanota="${k}"]`);
+    const txt = ta.value.trim(); if (!txt) return;
+    (db.notas[k] ||= []).push({ ts: agora(), txt, treino: s.letra });
+    salvar(); reRender(b);
+  });
+  $app.querySelectorAll("[data-feito]").forEach(b => b.onclick = () => {
+    const id = b.dataset.feito;
+    if (s.feitos[id]) delete s.feitos[id];
+    else {
+      const e = PROGRAMAS[perfil].treinos[s.letra].lista.find(x => x.id === id);
+      s.feitos[id] = { ts: agora(), kg: db.cargas[id]?.kg ?? null, maq: db.maquinas[e.maq]?.num ?? null };
+    }
+    salvar(); reRender(b);
+  });
+  document.getElementById("fechar").onclick = function () {
+    if (this.dataset.ok !== "1") { this.dataset.ok = "1"; this.textContent = "Toque de novo para confirmar 🏁"; return; }
+    s.fechado = agora();
+    salvar(); scrollTo(0, 0); render();
+  };
+  document.getElementById("cancelar").onclick = function () {
+    if (this.dataset.ok !== "1") { this.dataset.ok = "1"; this.textContent = "Toque de novo para apagar este treino"; return; }
+    db.sessoes = db.sessoes.filter(x => x !== s);
+    salvar(); scrollTo(0, 0); render();
+  };
+}
+
+// re-render mantendo a posição e as caixas abertas do cartão
+function reRender(el) {
+  const card = el.closest("[data-ex]"); const id = card?.dataset.ex;
+  const abertos = [...$app.querySelectorAll("details")].map(d => d.open);
+  const rascunhos = Object.fromEntries([...$app.querySelectorAll("[data-novanota]")].map(t => [t.dataset.novanota, t.value]));
+  const y = scrollY;
+  render();
+  [...$app.querySelectorAll("details")].forEach((d, i) => { if (abertos[i]) d.open = true; });
+  if (!el.dataset.addnota) $app.querySelectorAll("[data-novanota]").forEach(t => { t.value = rascunhos[t.dataset.novanota] || ""; });
+  scrollTo(0, y);
+}
+
+// ---------- backup ----------
+function textoRelatorio() {
+  const P = PROGRAMAS[perfil];
+  const todos = Object.values(P.treinos).flatMap(t => t.lista);
+  const porId = Object.fromEntries(todos.map(e => [e.id, e]));
+  const nomeMaq = k => (todos.find(e => e.maq === k)?.nome || k).split("(")[0].trim();
+  const curto = n => n.split("(")[0].replace(/^🏆\s*/u, "").trim();
+  const L = [`📋 ${P.nome} — enviado ${fmt(agora())}`];
+  const ult = [...db.sessoes].reverse().find(s => s.fechado);
+  if (ult) L.push(`Último: Treino ${ult.letra} · ${fmtCurto(ult.aberto)}–${fmtCurto(ult.fechado).slice(-5)} · feitos ${Object.keys(ult.feitos).length}/${P.treinos[ult.letra].lista.length}`);
+  const ab = aberta(); if (ab) L.push(`Em andamento: Treino ${ab.letra} desde ${fmtCurto(ab.aberto)}`);
+  L.push("", "*Pesos e aparelhos atuais*");
+  const vistos = new Set();
+  for (const e of todos) {
+    if (vistos.has(e.id)) continue; vistos.add(e.id);
+    const kg = db.cargas[e.id]?.kg, ap = db.maquinas[e.maq]?.num;
+    if (kg || ap) L.push(`• ${curto(e.nome)}: ${ap ? "ap. " + ap : ""}${ap && kg ? " · " : ""}${kg ? kg + " kg" : ""}`);
+  }
+  if (L[L.length - 1].startsWith("*")) L.push("(nada anotado ainda)");
+  L.push("", "*Últimos treinos*");
+  for (const x of [...db.sessoes].reverse().slice(0, 12))
+    L.push(`${x.letra} · ${fmtCurto(x.aberto)}–${x.fechado ? fmtCurto(x.fechado).slice(-5) : "aberto"} · ${Object.keys(x.feitos).length} feitos`);
+  const notas = Object.entries(db.notas).flatMap(([k, ns]) => ns.map(n => ({ ...n, k }))).sort((a, b) => b.ts.localeCompare(a.ts)).slice(0, 20);
+  if (notas.length) { L.push("", "*Notas*"); for (const n of notas) L.push(`• ${fmtCurto(n.ts)} ${nomeMaq(n.k)}: ${n.txt}`); }
+  return L.join("\n");
+}
+function blocoBackup() {
+  return `<details class="card"><summary>💾 Cópia de segurança</summary>
+    <p class="muted">Os dados ficam só neste celular. De vez em quando salve uma cópia e mande para quem acompanha o seu treino: com ela dá para recuperar tudo num celular novo.</p>
+    <div class="linha">
+      <button class="sec" id="exportar">Salvar cópia (arquivo)</button>
+      <label class="btn sec">Restaurar cópia<input type="file" id="importar" accept="application/json,.json" hidden></label>
+    </div>
+    <p class="muted" id="msgBackup"></p>
+    <p class="muted">Trocar pessoa: <a href="#" id="trocar">escolher outra pessoa</a></p></details>`;
+}
+function ligarBackup() {
+  const msg = t => document.getElementById("msgBackup").textContent = t;
+  const bEnviar = document.getElementById("compartilhar");
+  if (bEnviar) bEnviar.onclick = async () => {
+    const t = textoRelatorio();
+    try { if (navigator.share) { await navigator.share({ text: t }); return; } } catch (e) { if (e.name === "AbortError") return; }
+    window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank");
+  };
+  document.getElementById("exportar").onclick = async () => {
+    const nome = `treino-${perfil}-${agora().slice(0, 10)}.json`;
+    const blob = new Blob([JSON.stringify({ perfil, versao: 1, dados: db }, null, 1)], { type: "application/json" });
+    const file = new File([blob], nome, { type: "application/json" });
+    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: nome }); return; } } catch (e) { if (e.name === "AbortError") return; }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; a.click();
+  };
+  document.getElementById("importar").onchange = async ev => {
+    const f = ev.target.files[0]; if (!f) return;
+    try {
+      const j = JSON.parse(await f.text());
+      if (j.perfil !== perfil || !j.dados || !Array.isArray(j.dados.sessoes)) return msg("Esta cópia não é de " + PROGRAMAS[perfil].nome + ".");
+      db = Object.assign(vazio(), j.dados); salvar(); render();
+    } catch { msg("Arquivo inválido."); }
+  };
+  document.getElementById("trocar").onclick = ev => { ev.preventDefault(); localStorage.removeItem("treino.perfil"); location.replace(location.pathname); };
+}
+
+// ---------- início ----------
+if (!perfil || !PROGRAMAS[perfil]) telaPerfil();
+else { db = carregar(); render(); }
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
