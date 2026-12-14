@@ -1,5 +1,5 @@
 // Offline na academia: páginas pela rede primeiro (pega atualização), cache se sem sinal. Imagens do cache.
-const CACHE = "treino-v1";
+const CACHE = "treino-v2";
 const ARQUIVOS = ["./", "index.html", "programas.js", "manifest.webmanifest", "icon-192.png", "icon-180.png",
   "img/Barbell_Bench_Press_-_Medium_Grip_0.jpg",
   "img/Barbell_Bench_Press_-_Medium_Grip_1.jpg",
