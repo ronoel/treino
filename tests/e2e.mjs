@@ -129,4 +129,8 @@ ok((await text()).includes("Treino — Ficha M3"), "start_url without ?p remembe
 await go(base + "?p=k7q"); await abrir();
 const bad = await ev(`Promise.all([...document.querySelectorAll('.fotos img')].map(i=>{i.loading="eager";return i.complete&&i.naturalWidth?0:new Promise(r=>{i.onload=()=>r(0);i.onerror=()=>r(i.src)})}))`);
 ok(bad.filter(Boolean).length === 0, "all images on B load: " + bad.filter(Boolean).join(","));
+const swBad = await ev(`fetch("sw.js").then(r=>r.text()).then(t=>JSON.parse(t.match(/ARQUIVOS = (\\[[\\s\\S]*?\\]);/)[1].replace(/,\\s*\\]/,"]"))).then(l=>Promise.all(l.map(u=>fetch(u).then(r=>r.ok?null:u))).then(x=>x.filter(Boolean)))`);
+ok(Array.isArray(swBad) && swBad.length === 0, "every offline-cache file exists: " + JSON.stringify(swBad));
+const progImgs = await ev(`Promise.all(Object.values(PROGRAMAS).flatMap(p=>Object.values(p.treinos).flatMap(t=>t.lista)).filter(e=>e.img).flatMap(e=>[0,1].map(n=>"img/"+e.img+"_"+n+".jpg")).map(u=>fetch(u).then(r=>r.ok?null:u))).then(x=>x.filter(Boolean))`);
+ok(progImgs.length === 0, "every program image exists: " + JSON.stringify(progImgs));
 console.log(fails ? `${fails} FAILED` : "ALL PASS"); process.exit(fails ? 1 : 0);

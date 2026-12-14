@@ -1,10 +1,10 @@
 // Offline na academia: páginas pela rede primeiro (pega atualização), cache se sem sinal. Imagens do cache.
-const CACHE = "treino-v2";
+const CACHE = "treino-v3";
 const ARQUIVOS = ["./", "index.html", "programas.js", "manifest.webmanifest", "icon-192.png", "icon-180.png",
-  "img/Barbell_Bench_Press_-_Medium_Grip_0.jpg",
-  "img/Barbell_Bench_Press_-_Medium_Grip_1.jpg",
   "img/Barbell_Hip_Thrust_0.jpg",
   "img/Barbell_Hip_Thrust_1.jpg",
+  "img/Dumbbell_Bench_Press_0.jpg",
+  "img/Dumbbell_Bench_Press_1.jpg",
   "img/Dumbbell_Bicep_Curl_0.jpg",
   "img/Dumbbell_Bicep_Curl_1.jpg",
   "img/Dumbbell_Lunges_0.jpg",
@@ -33,8 +33,6 @@ const ARQUIVOS = ["./", "index.html", "programas.js", "manifest.webmanifest", "i
   "img/Seated_Cable_Rows_1.jpg",
   "img/Seated_Leg_Curl_0.jpg",
   "img/Seated_Leg_Curl_1.jpg",
-  "img/Side_Lateral_Raise_0.jpg",
-  "img/Side_Lateral_Raise_1.jpg",
   "img/Single_Leg_Glute_Bridge_0.jpg",
   "img/Single_Leg_Glute_Bridge_1.jpg",
   "img/Standing_Calf_Raises_0.jpg",
